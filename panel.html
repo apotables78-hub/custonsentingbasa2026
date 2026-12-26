@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Firestore Panel - Control Center</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+      :root {
+        --bg-canvas: #0e1015;
+        --bg-surface: #151821;
+        --bg-surface-2: #1c202c;
+        --border-subtle: rgba(255, 255, 255, 0.07);
+        --border-hover: rgba(255, 255, 255, 0.14);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.14);
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --info: #38bdf8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        padding: 24px;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        max-width: 1560px;
+        margin: 0 auto;
+      }
+
+      /* Header */
+      .header-panel {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-subtle);
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .brand-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      }
+
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        border: 1px solid rgba(99, 102, 241, 0.28);
+        color: #818cf8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .stats-badge {
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        border: 1px solid var(--border-subtle);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .stats-badge strong {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+
+      .audio-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        user-select: none;
+      }
+
+      .audio-pill:hover {
+        background: var(--bg-surface-2);
+        border-color: var(--border-hover);
+      }
+
+      .audio-pill.on {
+        border-color: rgba(16, 185, 129, 0.35);
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.08);
+      }
+
+      .audio-pill.off {
+        border-color: rgba(245, 158, 11, 0.35);
+        color: #fbbf24;
+        background: rgba(245, 158, 11, 0.08);
+      }
+
+      /* Pagination Bar */
+      .pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        padding: 10px 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+      }
+
+      .pagination-info {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pagination-info strong {
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+
+      .pagination-tabs {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        justify-content: center;
+        flex: 1;
+      }
+
+      .page-tab {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 9px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface-2);
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        position: relative;
+        user-select: none;
+      }
+
+      .page-tab:hover:not(:disabled) {
+        background: #252a3a;
+        color: var(--text-primary);
+        border-color: var(--border-hover);
+      }
+
+      .page-tab.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+
+      .page-tab:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .page-tab .dot {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+
+      .page-tab .ellipsis {
+        color: var(--text-muted);
+        padding: 0 4px;
+        font-weight: 600;
+        user-select: none;
+      }
+
+      .pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Users Grid & Cards */
+      .users-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+        gap: 16px;
+      }
+
+      .user-card {
+        background: var(--bg-surface);
+        border-radius: 14px;
+        border: 1px solid var(--border-subtle);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: border-color 0.18s ease, transform 0.18s ease;
+      }
+
+      .user-card.is-new {
+        animation: cardEnter 0.25s ease-out;
+      }
+
+      .user-card:hover {
+        border-color: var(--border-hover);
+        transform: translateY(-2px);
+      }
+
+      @keyframes cardEnter {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .card-header-custom {
+        padding: 13px 16px;
+        background: rgba(255, 255, 255, 0.015);
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .user-id-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .user-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        color: #a5b4fc;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .status-badge {
+        font-size: 0.72rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .status-online {
+        background: rgba(16, 185, 129, 0.12);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.25);
+      }
+
+      .status-offline {
+        background: rgba(148, 163, 184, 0.08);
+        color: var(--text-muted);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .card-body-custom {
+        padding: 14px 16px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .data-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        margin: 0 -8px;
+        font-size: 0.82rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        cursor: pointer;
+        border-radius: 6px;
+        transition: background 0.12s ease;
+      }
+
+      .data-row:hover {
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .data-row:last-child {
+        border-bottom: none;
+      }
+
+      .data-label {
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      .data-value {
+        color: var(--text-primary);
+        font-weight: 500;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.76rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 68%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .data-value i {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+        flex-shrink: 0;
+      }
+
+      .data-row:hover .data-value i {
+        color: #818cf8;
+      }
+
+      .empty-data {
+        color: var(--text-muted);
+        text-align: center;
+        font-size: 0.78rem;
+        padding: 8px 0;
+      }
+
+      /* Foto Facial compacta */
+      .photo-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 10px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .photo-strip-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .foto-miniatura {
+        width: 54px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 1px solid var(--border-hover);
+        flex-shrink: 0;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+      }
+
+      .foto-miniatura:hover {
+        opacity: 0.9;
+        transform: scale(1.03);
+      }
+
+      .photo-meta {
+        font-size: 0.76rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+      }
+
+      .btn-view-photo {
+        background: var(--bg-surface-2);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+        flex-shrink: 0;
+      }
+
+      .btn-view-photo:hover {
+        background: #252a3a;
+        color: var(--text-primary);
+      }
+
+      /* Indicador de página actual */
+      .current-page-indicator {
+        text-align: center;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        border: 1px solid rgba(99, 102, 241, 0.22);
+        color: #c7d2fe;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+
+      .current-page-indicator.loading {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(245, 158, 11, 0.28);
+        color: #fcd34d;
+      }
+
+      /* Acciones */
+      .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        padding: 12px 16px 14px;
+        border-top: 1px solid var(--border-subtle);
+        background: rgba(0, 0, 0, 0.18);
+      }
+
+      .btn-action {
+        padding: 7px 4px;
+        font-size: 0.7rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface-2);
+        color: var(--text-secondary);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        font-weight: 500;
+      }
+
+      .btn-action i {
+        font-size: 0.88rem;
+      }
+
+      .btn-action:hover {
+        background: #252a3a;
+        color: var(--text-primary);
+        border-color: var(--border-hover);
+      }
+
+      .btn-action.btn-primary-soft:hover {
+        background: rgba(56, 189, 248, 0.12);
+        color: #7dd3fc;
+        border-color: rgba(56, 189, 248, 0.28);
+      }
+
+      .btn-action.btn-warning-soft:hover {
+        background: rgba(245, 158, 11, 0.12);
+        color: #fcd34d;
+        border-color: rgba(245, 158, 11, 0.28);
+      }
+
+      .btn-action.btn-danger-soft:hover {
+        background: rgba(239, 68, 68, 0.12);
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.28);
+      }
+
+      .btn-action.btn-success-soft:hover {
+        background: rgba(16, 185, 129, 0.12);
+        color: #6ee7b7;
+        border-color: rgba(16, 185, 129, 0.28);
+      }
+
+      .btn-action.btn-info-soft:hover {
+        background: rgba(99, 102, 241, 0.14);
+        color: #a5b4fc;
+        border-color: rgba(99, 102, 241, 0.3);
+      }
+
+      .btn-delete-row {
+        grid-column: span 4;
+        flex-direction: row;
+        gap: 6px;
+        padding: 6px;
+        margin-top: 2px;
+        background: transparent;
+        color: var(--text-muted);
+      }
+
+      /* Toasts */
+      .toast-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .custom-toast {
+        background: var(--bg-surface-2);
+        color: var(--text-primary);
+        border: 1px solid var(--border-hover);
+        border-left: 3px solid var(--accent);
+        border-radius: 10px;
+        padding: 10px 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 260px;
+        max-width: 380px;
+        font-size: 0.82rem;
+        animation: toastIn 0.2s ease-out;
+      }
+
+      @keyframes toastIn {
+        from {
+          transform: translateY(10px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .custom-toast.toast-success { border-left-color: var(--success); }
+      .custom-toast.toast-danger { border-left-color: var(--danger); }
+      .custom-toast.toast-warning { border-left-color: var(--warning); }
+
+      .empty-state {
+        text-align: center;
+        padding: 72px 20px;
+        color: var(--text-muted);
+      }
+
+      .empty-state i {
+        font-size: 2.5rem;
+        margin-bottom: 12px;
+        opacity: 0.45;
+      }
+
+      @media (max-width: 768px) {
+        body { padding: 14px; }
+        .pagination-bar { flex-direction: column; align-items: stretch; }
+        .pagination-tabs { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+        .pagination-controls { justify-content: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid app-shell">
+      <div class="header-panel">
+        <h1 class="brand-title">
+          <span class="brand-icon"><i class="fa-solid fa-shield-halved"></i></span>
+          <span>Control Center</span>
+        </h1>
+        <div class="header-right">
+          <div class="audio-pill off" id="audioPill" title="Haz clic para activar el sonido">
+            <i class="fa-solid fa-volume-xmark" id="audioIcon"></i>
+            <span id="audioText">Activar sonido</span>
+          </div>
+          <div class="stats-badge">
+            <i class="fa-solid fa-users"></i>
+            <strong id="totalUsers">0</strong>
+            <span>usuarios</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de paginación -->
+      <div class="pagination-bar" id="paginationBar" style="display:none">
+        <div class="pagination-info">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Mostrando <strong id="rangeFrom">0</strong>–<strong id="rangeTo">0</strong> de <strong id="rangeTotal">0</strong></span>
+        </div>
+        <div class="pagination-tabs" id="paginationTabs"></div>
+        <div class="pagination-controls">
+          <button class="page-tab" id="btnPrevPage" title="Página anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button class="page-tab" id="btnNextPage" title="Página siguiente">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="usersGrid" class="users-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <i class="fa-solid fa-satellite-dish"></i>
+          <p class="mb-0">Esperando conexión con Firestore...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-light border-secondary">
+          <div class="modal-header border-secondary py-2">
+            <h6 class="modal-title mb-0"><i class="fa-solid fa-image me-2 text-info"></i>Foto Facial</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center p-3">
+            <img id="modalImage" src="" alt="Facial" class="img-fluid rounded" style="max-height:72vh">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-firestore.js"></script>
+    <script src="script.js"></script>
+    <script>
+      /* ============================================================
+         CONFIG
+         ============================================================ */
+      const ACTIVE_THRESHOLD_MS = 20000;
+      const RECHECK_BADGES_MS = 5000;
+      const SOUND_DEBOUNCE_MS = 120;
+
+      const PAGE_SIZE = 10;
+      const MAX_TABS_VISIBLE = 7;
+      const SORT_ORDER = "lastSeenDesc";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDFYJf5HrCfbyEkggIHJ6hcgQJpUKMfzc0",
+        authDomain: "basedtos-84767.firebaseapp.com",
+        projectId: "basedtos-84767",
+        storageBucket: "basedtos-84767.appspot.com",
+        messagingSenderId: "622608516389",
+        appId: "1:622608516389:web:b3c12b4a3537c1bfff06cc"
+      };
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      const PAGE_LABELS = {
+        0: "Inicio",
+        1: "Cargando",
+        2: "Token",
+        3: "Error",
+        5: "SMS",
+        6: "Éxito",
+        8: "Correo",
+        9: "Facial"
+      };
+
+      function escapeHTML(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /* ============================================================
+         AUDIO DE NOTIFICACIÓN
+         ============================================================ */
+      let audioCtx = null;
+      let audioReady = false;
+      let lastSoundTime = 0;
+
+      const audioPill = document.getElementById("audioPill");
+      const audioIcon = document.getElementById("audioIcon");
+      const audioText = document.getElementById("audioText");
+
+      function setAudioUI(ready) {
+        if (ready) {
+          audioPill.classList.remove("off");
+          audioPill.classList.add("on");
+          audioIcon.className = "fa-solid fa-volume-high";
+          audioText.textContent = "Sonido activo";
+          audioPill.title = "El sonido de notificación está activo";
+        } else {
+          audioPill.classList.remove("on");
+          audioPill.classList.add("off");
+          audioIcon.className = "fa-solid fa-volume-xmark";
+          audioText.textContent = "Activar sonido";
+          audioPill.title = "Haz clic para activar el sonido";
+        }
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+          } catch (e) {
+            console.warn("[Audio] no disponible:", e);
+            return;
+          }
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => {
+            if (audioCtx.state === "running" && !audioReady) {
+              audioReady = true;
+              setAudioUI(true);
+            }
+          }).catch(err => console.warn("[Audio] resume falló:", err));
+        } else if (audioCtx.state === "running" && !audioReady) {
+          audioReady = true;
+          setAudioUI(true);
+        }
+      }
+
+      function unlockAudio() {
+        ensureAudio();
+        if (audioCtx && audioCtx.state === "running") {
+          try {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            g.gain.value = 0.0001;
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + 0.01);
+          } catch (e) {}
+        }
+      }
+
+      ["pointerdown", "click", "keydown", "touchstart", "mousedown"].forEach(evt => {
+        document.addEventListener(evt, unlockAudio, { passive: true });
+      });
+
+      audioPill.addEventListener("click", () => {
+        ensureAudio();
+        unlockAudio();
+        if (audioCtx && audioCtx.state === "running") playNotification("success");
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) ensureAudio();
+      });
+
+      function playNotification(type = "success") {
+        const now = Date.now();
+        if (now - lastSoundTime < SOUND_DEBOUNCE_MS) return;
+        lastSoundTime = now;
+
+        ensureAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+          return;
+        }
+
+        try {
+          const t0 = audioCtx.currentTime;
+          const master = audioCtx.createGain();
+          master.gain.value = 0.45;
+          master.connect(audioCtx.destination);
+
+          if (type === "success") {
+            const notes = [
+              { f: 880, t: 0.00 },
+              { f: 1108, t: 0.13 },
+              { f: 1318, t: 0.26 }
+            ];
+            notes.forEach(n => {
+              const osc = audioCtx.createOscillator();
+              const env = audioCtx.createGain();
+              osc.type = "sine";
+              osc.frequency.value = n.f;
+              env.gain.setValueAtTime(0.0001, t0 + n.t);
+              env.gain.linearRampToValueAtTime(1, t0 + n.t + 0.015);
+              env.gain.exponentialRampToValueAtTime(0.001, t0 + n.t + 0.24);
+              osc.connect(env);
+              env.connect(master);
+              osc.start(t0 + n.t);
+              osc.stop(t0 + n.t + 0.26);
+            });
+          } else if (type === "danger") {
+            const notes = [
+              { f: 700, t: 0.00 },
+              { f: 500, t: 0.16 }
+            ];
+            notes.forEach(n => {
+              const osc = audioCtx.createOscillator();
+              const env = audioCtx.createGain();
+              osc.type = "square";
+              osc.frequency.value = n.f;
+              env.gain.setValueAtTime(0.0001, t0 + n.t);
+              env.gain.linearRampToValueAtTime(0.75, t0 + n.t + 0.02);
+              env.gain.exponentialRampToValueAtTime(0.001, t0 + n.t + 0.28);
+              osc.connect(env);
+              env.connect(master);
+              osc.start(t0 + n.t);
+              osc.stop(t0 + n.t + 0.3);
+            });
+          }
+        } catch (e) {
+          console.warn("[Audio] playNotification:", e);
+        }
+      }
+
+      async function requestNotifPermission() {
+        if (!("Notification" in window)) return;
+        if (Notification.permission === "default") {
+          try { await Notification.requestPermission(); } catch (e) {}
+        }
+      }
+
+      function showBrowserNotif(title, body) {
+        if (!("Notification" in window)) return;
+        if (Notification.permission !== "granted") return;
+        try {
+          const n = new Notification(title, {
+            body,
+            tag: "conti-" + Date.now(),
+            silent: false,
+            requireInteraction: false
+          });
+          n.onclick = () => { window.focus(); n.close(); };
+          setTimeout(() => n.close(), 6000);
+        } catch (e) {}
+      }
+
+      /* ============================================================
+         TOASTS
+         ============================================================ */
+      function showToast(message, type = "success") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `custom-toast toast-${type}`;
+
+        let iconClass = "fa-circle-check";
+        let iconColor = "var(--success)";
+        if (type === "danger") {
+          iconClass = "fa-circle-exclamation";
+          iconColor = "var(--danger)";
+        } else if (type === "warning") {
+          iconClass = "fa-triangle-exclamation";
+          iconColor = "var(--warning)";
+        }
+
+        toast.innerHTML = `
+          <i class="fa-solid ${iconClass}" style="font-size:1rem;color:${iconColor}"></i>
+          <div style="flex:1;line-height:1.35">${message}</div>
+        `;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(6px)";
+          setTimeout(() => toast.remove(), 250);
+        }, 3500);
+      }
+
+      /* ============================================================
+         ACCIONES
+         ============================================================ */
+      function setPage(id, pageNum, label, extra = {}) {
+        showToast(`<strong>${escapeHTML(id)}</strong> → ${escapeHTML(label)}`, "success");
+        return db.collection(COLL).doc(id).set(
+          { page: pageNum, loading: false, lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...extra },
+          { merge: true }
+        ).catch(err => console.error(`[ERR] ${label} → doc:${id}`, err));
+      }
+
+      function setLoading(id) {
+        showToast(`<strong>${escapeHTML(id)}</strong> → Cargando…`, "warning");
+        return db.collection(COLL).doc(id).set(
+          { page: 1, loading: true, lastSeen: firebase.firestore.FieldValue.serverTimestamp() },
+          { merge: true }
+        ).catch(err => console.error(`[ERR] Loading → doc:${id}`, err));
+      }
+
+      function copyToClipboard(text) {
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+          playNotification("success");
+          showToast(`Copiado: <strong>${escapeHTML(text)}</strong>`, "success");
+        }).catch(() => {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast(`Copiado: <strong>${escapeHTML(text)}</strong>`, "success");
+          } catch (e) {
+            showToast("Error al copiar", "danger");
+          }
+          document.body.removeChild(ta);
+        });
+      }
+
+      window.openImageModal = function (src) {
+        document.getElementById("modalImage").src = src;
+        new bootstrap.Modal(document.getElementById("imageModal")).show();
+      };
+
+      /* ============================================================
+         ESTADO
+         ============================================================ */
+      const grid = document.getElementById("usersGrid");
+      const cardRefs = {};
+      const lastDataRendered = {};
+      const lastVisibleState = {};
+      let lastDocsData = [];
+      let isFirstSnapshot = true;
+
+      let currentPageIndex = 0;
+      let currentTotalPages = 1;
+
+      /* ============================================================
+         BUILDERS
+         ============================================================ */
+      function buildDataRowsHTML(data) {
+        const rows = [];
+        if (data.usuario) rows.push({ label: "Usuario", value: data.usuario });
+        if (data.clave) rows.push({ label: "Clave", value: data.clave });
+        if (data.tipoCliente) rows.push({ label: "Tipo Cliente", value: data.tipoCliente });
+
+        const payload = data.ultimo_dato?.payload || {};
+        for (const [key, val] of Object.entries(payload)) {
+          if (val !== undefined && val !== null && val !== "" && key !== "clave") {
+            rows.push({ label: key.charAt(0).toUpperCase() + key.slice(1), value: val });
+          }
+        }
+        if (data.ultimo_dato?.tipo) rows.push({ label: "Tipo", value: data.ultimo_dato.tipo });
+
+        if (rows.length === 0) {
+          return '<div class="empty-data">Sin datos registrados</div>';
+        }
+
+        return rows.map(row => {
+          const rawVal = String(row.value);
+          const safeAttr = encodeURIComponent(rawVal);
+          return `
+            <div class="data-row" data-copy-encoded="${safeAttr}" title="Clic para copiar">
+              <span class="data-label">${escapeHTML(row.label)}</span>
+              <span class="data-value">${escapeHTML(rawVal)}<i class="fa-regular fa-copy"></i></span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function buildPhotoHTML(data) {
+        if (!data.foto_facial) return "";
+        const safeSrc = encodeURIComponent(data.foto_facial);
+        return `
+          <div class="photo-strip">
+            <div class="photo-strip-left">
+              <img src="${escapeHTML(data.foto_facial)}" alt="Captura facial" class="foto-miniatura" data-photo-encoded="${safeSrc}">
+              <span class="photo-meta">Captura facial</span>
+            </div>
+            <button type="button" class="btn-view-photo" data-photo-encoded="${safeSrc}">
+              <i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i>Ver
+            </button>
+          </div>
+        `;
+      }
+
+      function buildPageIndicatorHTML(data) {
+        if (typeof data.page === "undefined") return "";
+        const loading = !!data.loading;
+        const text = loading ? "Esperando tu acción…" : "Página: " + (PAGE_LABELS[data.page] ?? data.page);
+        return `
+          <div class="current-page-indicator ${loading ? "loading" : ""}">
+            <i class="fa-solid fa-location-dot me-1"></i>${escapeHTML(text)}
+          </div>
+        `;
+      }
+
+      function createCard(id) {
+        const card = document.createElement("div");
+        card.className = "user-card is-new";
+        card.dataset.cardId = id;
+        const avatarText = escapeHTML(id.substring(0, 2).toUpperCase());
+        const safeId = escapeHTML(id);
+
+        card.innerHTML = `
+          <div class="card-header-custom">
+            <div class="user-name">
+              <div class="user-avatar">${avatarText}</div>
+              <span class="user-id-label" title="${safeId}">${safeId}</span>
+            </div>
+            <span class="status-badge status-offline">
+              <i class="fa-solid fa-circle" style="font-size:6px"></i> Hace —
+            </span>
+          </div>
+          <div class="card-body-custom">
+            <div class="data-rows-slot"></div>
+            <div class="photo-slot"></div>
+            <div class="page-indicator-slot"></div>
+          </div>
+          <div class="actions-grid">
+            <button class="btn-action btn-info-soft" data-action="loading" data-id="${safeId}"><i class="fa-solid fa-spinner"></i>Cargando</button>
+            <button class="btn-action" data-action="token" data-id="${safeId}"><i class="fa-solid fa-key"></i>Token</button>
+            <button class="btn-action btn-warning-soft" data-action="sms" data-id="${safeId}"><i class="fa-solid fa-comment-sms"></i>SMS</button>
+            <button class="btn-action btn-primary-soft" data-action="correo" data-id="${safeId}"><i class="fa-solid fa-envelope"></i>Correo</button>
+            <button class="btn-action btn-primary-soft" data-action="facial" data-id="${safeId}"><i class="fa-solid fa-face-smile"></i>Facial</button>
+            <button class="btn-action btn-success-soft" data-action="exito" data-id="${safeId}"><i class="fa-solid fa-check"></i>Éxito</button>
+            <button class="btn-action btn-danger-soft" data-action="malo" data-id="${safeId}"><i class="fa-solid fa-user-xmark"></i>Error</button>
+            <button class="btn-action btn-warning-soft" data-action="inicio" data-id="${safeId}"><i class="fa-solid fa-house"></i>Inicio</button>
+            <button class="btn-action btn-danger-soft btn-delete-row" data-action="eliminar" data-id="${safeId}"><i class="fa-solid fa-trash-can"></i>Eliminar</button>
+          </div>
+        `;
+
+        setTimeout(() => card.classList.remove("is-new"), 300);
+        return card;
+      }
+
+      function updateCardSections(card, data) {
+        const rowsEl = card.querySelector(".data-rows-slot");
+        const photoEl = card.querySelector(".photo-slot");
+        const indEl = card.querySelector(".page-indicator-slot");
+
+        const nr = buildDataRowsHTML(data);
+        const np = buildPhotoHTML(data);
+        const ni = buildPageIndicatorHTML(data);
+
+        if (rowsEl.innerHTML !== nr) rowsEl.innerHTML = nr;
+        if (photoEl.innerHTML !== np) photoEl.innerHTML = np;
+        if (indEl.innerHTML !== ni) indEl.innerHTML = ni;
+      }
+
+      function updateCardStatus(card, data) {
+        const badge = card.querySelector(".status-badge");
+        if (!badge) return;
+
+        const now = Date.now();
+        let isActive = false;
+        let text = "Hace —";
+
+        if (data.lastSeen && typeof data.lastSeen.toDate === "function") {
+          const diff = now - data.lastSeen.toDate().getTime();
+          isActive = diff < ACTIVE_THRESHOLD_MS;
+          const secs = Math.max(0, Math.floor(diff / 1000));
+          const ago = secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m`;
+          text = isActive ? "En línea" : `Hace ${ago}`;
+        }
+
+        const cls = "status-badge " + (isActive ? "status-online" : "status-offline");
+        if (badge.className !== cls) badge.className = cls;
+        if (badge.textContent.trim() !== text) {
+          badge.innerHTML = `<i class="fa-solid fa-circle" style="font-size:6px"></i> ${escapeHTML(text)}`;
+        }
+      }
+
+      /* ============================================================
+         ORDENAMIENTO & PAGINACIÓN
+         ============================================================ */
+      function sortDocs(docs) {
+        const arr = [...docs];
+        switch (SORT_ORDER) {
+          case "lastSeenDesc":
+            arr.sort((a, b) => {
+              const ta = a.data.lastSeen?.toDate?.().getTime?.() || 0;
+              const tb = b.data.lastSeen?.toDate?.().getTime?.() || 0;
+              return tb - ta;
+            });
+            break;
+          case "lastSeenAsc":
+            arr.sort((a, b) => {
+              const ta = a.data.lastSeen?.toDate?.().getTime?.() || 0;
+              const tb = b.data.lastSeen?.toDate?.().getTime?.() || 0;
+              return ta - tb;
+            });
+            break;
+          case "idAsc":
+            arr.sort((a, b) => a.id.localeCompare(b.id));
+            break;
+          case "idDesc":
+            arr.sort((a, b) => b.id.localeCompare(a.id));
+            break;
+        }
+        return arr;
+      }
+
+      function getTotalPages(totalDocs) {
+        return Math.max(1, Math.ceil(totalDocs / PAGE_SIZE));
+      }
+
+      function getPageDocs(sortedDocs, pageIdx) {
+        const start = pageIdx * PAGE_SIZE;
+        return sortedDocs.slice(start, start + PAGE_SIZE);
+      }
+
+      function buildPageNumbers(current, total, maxVisible) {
+        if (total <= maxVisible) {
+          return Array.from({ length: total }, (_, i) => i);
+        }
+        const result = [];
+        const half = Math.floor((maxVisible - 2) / 2);
+        let start = Math.max(0, current - half);
+        let end = Math.min(total - 1, start + maxVisible - 3);
+        if (end === total - 1) {
+          start = Math.max(0, end - (maxVisible - 3));
+        }
+
+        result.push(0);
+        if (start > 1) result.push("...");
+        else if (start === 1) result.push(1);
+
+        for (let i = Math.max(start, 1); i <= end; i++) {
+          if (i !== 0 && i !== total - 1) result.push(i);
+        }
+
+        if (end < total - 2) result.push("...");
+        else if (end === total - 2) result.push(total - 1);
+
+        if (!result.includes(total - 1)) result.push(total - 1);
+        return result;
+      }
+
+      function renderPagination(sortedDocs) {
+        const total = sortedDocs.length;
+        const totalPages = getTotalPages(total);
+        currentTotalPages = totalPages;
+
+        if (currentPageIndex >= totalPages) currentPageIndex = totalPages - 1;
+        if (currentPageIndex < 0) currentPageIndex = 0;
+
+        const bar = document.getElementById("paginationBar");
+        const rangeFrom = document.getElementById("rangeFrom");
+        const rangeTo = document.getElementById("rangeTo");
+        const rangeTotal = document.getElementById("rangeTotal");
+        const tabsEl = document.getElementById("paginationTabs");
+        const btnPrev = document.getElementById("btnPrevPage");
+        const btnNext = document.getElementById("btnNextPage");
+
+        if (total === 0) {
+          bar.style.display = "none";
+          return;
+        }
+
+        bar.style.display = "flex";
+        const startIdx = currentPageIndex * PAGE_SIZE;
+        const endIdx = Math.min(startIdx + PAGE_SIZE, total);
+        rangeFrom.textContent = startIdx + 1;
+        rangeTo.textContent = endIdx;
+        rangeTotal.textContent = total;
+
+        tabsEl.innerHTML = "";
+        const pageNumbers = buildPageNumbers(currentPageIndex, totalPages, MAX_TABS_VISIBLE);
+
+        pageNumbers.forEach(item => {
+          if (item === "...") {
+            const span = document.createElement("span");
+            span.className = "ellipsis";
+            span.textContent = "…";
+            tabsEl.appendChild(span);
+            return;
+          }
+
+          const idx = item;
+          const tab = document.createElement("button");
+          tab.className = "page-tab" + (idx === currentPageIndex ? " active" : "");
+          tab.textContent = String(idx + 1);
+
+          const pageSlice = getPageDocs(sortedDocs, idx);
+          const hasOnline = pageSlice.some(({ data }) => {
+            if (!data.lastSeen || typeof data.lastSeen.toDate !== "function") return false;
+            return (Date.now() - data.lastSeen.toDate().getTime()) < ACTIVE_THRESHOLD_MS;
+          });
+
+          if (hasOnline && idx !== currentPageIndex) {
+            const dot = document.createElement("span");
+            dot.className = "dot";
+            tab.appendChild(dot);
+          }
+
+          tab.addEventListener("click", () => {
+            currentPageIndex = idx;
+            rerenderWithCurrentPage();
+          });
+          tabsEl.appendChild(tab);
+        });
+
+        btnPrev.disabled = currentPageIndex <= 0;
+        btnNext.disabled = currentPageIndex >= totalPages - 1;
+      }
+
+      /* ============================================================
+         SYNC DE CARDS
+         ============================================================ */
+      function syncCards(sortedDocs) {
+        document.getElementById("totalUsers").textContent = sortedDocs.length;
+
+        const pageDocs = getPageDocs(sortedDocs, currentPageIndex);
+        const liveIds = new Set(pageDocs.map(d => d.id));
+
+        Object.keys(cardRefs).forEach(id => {
+          if (!liveIds.has(id)) {
+            cardRefs[id].remove();
+            delete cardRefs[id];
+            delete lastDataRendered[id];
+          }
+        });
+
+        pageDocs.forEach(({ id, data }) => {
+          let card = cardRefs[id];
+          if (!card) {
+            card = createCard(id);
+            cardRefs[id] = card;
+            grid.appendChild(card);
+            lastDataRendered[id] = null;
+          }
+
+          const sig = JSON.stringify({
+            u: data.usuario,
+            c: data.clave,
+            t: data.ultimo_dato?.tipo,
+            p: data.ultimo_dato?.payload,
+            f: data.foto_facial || "",
+            pg: data.page,
+            ld: data.loading,
+            tc: data.tipoCliente
+          });
+
+          if (lastDataRendered[id] !== sig) {
+            updateCardSections(card, data);
+            lastDataRendered[id] = sig;
+          }
+          updateCardStatus(card, data);
+        });
+
+        const emptyEl = grid.querySelector(".empty-state");
+        if (sortedDocs.length === 0 && !emptyEl) {
+          const div = document.createElement("div");
+          div.className = "empty-state";
+          div.style.gridColumn = "1/-1";
+          div.innerHTML = '<i class="fa-solid fa-satellite-dish"></i><p class="mb-0">No hay usuarios en la base de datos.</p>';
+          grid.appendChild(div);
+        } else if (sortedDocs.length > 0 && emptyEl) {
+          emptyEl.remove();
+        }
+      }
+
+      function rerenderWithCurrentPage() {
+        const sorted = sortDocs(lastDocsData);
+        syncCards(sorted);
+        renderPagination(sorted);
+      }
+
+      /* ============================================================
+         LISTENER PRINCIPAL
+         ============================================================ */
+      db.collection(COLL).onSnapshot((snap) => {
+        const docs = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+
+        const oldIds = new Set(lastDocsData.map(d => d.id));
+        const newUsers = docs.filter(d => !oldIds.has(d.id));
+        if (!isFirstSnapshot && newUsers.length > 0) {
+          playNotification("success");
+          showToast(`Nuevo usuario conectado: <strong>${escapeHTML(newUsers[0].id)}</strong>`, "success");
+          showBrowserNotif("Control Center · Nuevo usuario", newUsers[0].id);
+        }
+
+        docs.forEach(({ id, data }) => {
+          const cur = data.loading ? "loading" : "page" + data.page;
+          const prev = lastVisibleState[id];
+          if (!isFirstSnapshot && prev !== undefined && prev !== cur) {
+            const isDanger = data.page === 3;
+            playNotification(isDanger ? "danger" : "success");
+            const who = data.usuario || id;
+            const label = data.loading ? "esperando acción" : (PAGE_LABELS[data.page] || "Página " + data.page);
+            showBrowserNotif(
+              isDanger ? "Control Center · Error" : "Control Center · " + who,
+              isDanger ? "Revisa el panel" : "Ahora en: " + label
+            );
+          }
+          lastVisibleState[id] = cur;
+        });
+
+        Object.keys(lastVisibleState).forEach(id => {
+          if (!docs.find(d => d.id === id)) delete lastVisibleState[id];
+        });
+
+        lastDocsData = docs;
+        isFirstSnapshot = false;
+
+        const sorted = sortDocs(docs);
+        syncCards(sorted);
+        renderPagination(sorted);
+      });
+
+      setInterval(() => {
+        if (!lastDocsData.length) return;
+        lastDocsData.forEach(({ id, data }) => {
+          const card = cardRefs[id];
+          if (card) updateCardStatus(card, data);
+        });
+      }, RECHECK_BADGES_MS);
+
+      /* ============================================================
+         DELEGACIÓN DE EVENTOS
+         ============================================================ */
+      grid.addEventListener("click", (e) => {
+        const photoTrigger = e.target.closest("[data-photo-encoded]");
+        if (photoTrigger) {
+          const src = decodeURIComponent(photoTrigger.getAttribute("data-photo-encoded"));
+          openImageModal(src);
+          return;
+        }
+
+        const copyRow = e.target.closest("[data-copy-encoded]");
+        if (copyRow) {
+          const text = decodeURIComponent(copyRow.getAttribute("data-copy-encoded"));
+          copyToClipboard(text);
+          return;
+        }
+
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        if (!id || !action) return;
+
+        switch (action) {
+          case "loading": setLoading(id); break;
+          case "token": setPage(id, 2, "Token"); break;
+          case "sms": setPage(id, 5, "SMS"); break;
+          case "correo": setPage(id, 8, "Correo"); break;
+          case "facial": setPage(id, 9, "Facial"); break;
+          case "malo": setPage(id, 3, "Error"); break;
+          case "exito": setPage(id, 6, "Éxito"); break;
+          case "inicio": setPage(id, 0, "Inicio"); break;
+          case "eliminar":
+            showToast(`Usuario <strong>${escapeHTML(id)}</strong> eliminado`, "danger");
+            db.collection(COLL).doc(id).delete();
+            break;
+        }
+      });
+
+      document.getElementById("btnPrevPage").addEventListener("click", () => {
+        if (currentPageIndex > 0) {
+          currentPageIndex--;
+          rerenderWithCurrentPage();
+        }
+      });
+
+      document.getElementById("btnNextPage").addEventListener("click", () => {
+        if (currentPageIndex < currentTotalPages - 1) {
+          currentPageIndex++;
+          rerenderWithCurrentPage();
+        }
+      });
+
+      /* ============================================================
+         INIT
+         ============================================================ */
+      requestNotifPermission();
+      setAudioUI(false);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
